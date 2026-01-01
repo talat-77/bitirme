@@ -1,0 +1,76 @@
+{
+  "api": {
+    "title": "Alzheimer Hastalığı Tahmin API'si",
+    "version": "1.0.0",
+    "description": "Makine öğrenmesi kullanarak Alzheimer hastalığını tahmin eden API",
+    "host": "0.0.0.0",
+    "port": 8000,
+    "debug": false
+  },
+  "model": {
+    "type": "RandomForestClassifier",
+    "location": "models/best_model.pkl",
+    "scaler_location": "models/scaler.pkl",
+    "features_location": "models/feature_names.pkl",
+    "n_estimators": 100,
+    "random_state": 42
+  },
+  "cors": {
+    "allow_origins": "*",
+    "allow_credentials": true,
+    "allow_methods": ["*"],
+    "allow_headers": ["*"]
+  },
+  "features": {
+    "count": 32,
+    "required": true,
+    "list": [
+      "age",
+      "sex",
+      "ethnicity",
+      "education_level",
+      "bmi",
+      "smoking",
+      "alcohol_consumption",
+      "physical_activity",
+      "diet_quality",
+      "sleep_quality",
+      "family_history_alzheimers",
+      "cardiovascular_disease",
+      "diabetes",
+      "depression",
+      "head_injury",
+      "hypertension",
+      "systolic_bp",
+      "diastolic_bp",
+      "total_cholesterol",
+      "ldl_cholesterol",
+      "hdl_cholesterol",
+      "triglycerides",
+      "mmse_score",
+      "functional_assessment_score",
+      "memory_complaints",
+      "behavioral_problems",
+      "adl_score",
+      "confusion",
+      "disorientation",
+      "personality_changes",
+      "difficulty_completing_tasks",
+      "forgetfulness"
+    ]
+  },
+  "prediction_thresholds": {
+    "high_risk": 0.8,
+    "medium_risk": 0.6,
+    "low_risk": 0.0
+  },
+  "endpoints": {
+    "health": "/health",
+    "predict": "/predict",
+    "batch_predict": "/batch-predict",
+    "features": "/features",
+    "api_info": "/api-info",
+    "docs": "/docs",
+    "redoc": "/redoc"
+  }
+}

@@ -1,0 +1,237 @@
+===============================================================================
+   ALZHEIMER HASTALIGI TAHMIN API'Sİ - ADIM ADIM BASLATMA KILAVUZU
+===============================================================================
+
+HAZIRLIKLAR:
+1. Bu dizindeki tüm dosyaların olduğundan emin olun
+2. Alzheimer veri setini (alzheimers_disease_data.csv) bu dizine yerleştirin
+
+
+BASLATMA ADIMLARI:
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ADIM 1: GEREKLI PAKETLERI YÜKLE (İLK KERE YAPILIR)                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+Windows (Command Prompt):
+    python -m pip install --upgrade pip
+    pip install -r requirements.txt
+
+veya otomatik olarak:
+    python setup.py
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ADIM 2: MODELİ EĞİT (alzheimers_disease_data.csv yerleştirdikten sonra)    │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+Windows (Command Prompt):
+    python train_model.py
+
+Bu işlem:
+- alzheimers_disease_data.csv dosyasını yükler
+- Veriyi eğitim (%80) ve test (%20) olarak ayırır
+- RandomForest modeli eğitir
+- models/ dizininde şu dosyaları oluşturur:
+  * best_model.pkl      (eğitilmiş model)
+  * scaler.pkl          (veri standardizasyonu)
+  * feature_names.pkl   (özellik adları)
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ADIM 3: API SUNUCUSUNU BAŞLAT                                               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+Windows (Command Prompt):
+    python main.py
+
+veya Uvicorn ile doğrudan:
+    uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+Başarılı başlatıldığında şu mesajı göreceksiniz:
+    INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ADIM 4: API'Yİ TEST ET                                                      │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+SEÇENEK A: Swagger UI (Etkileşimli)
+    Web tarayıcısında aç: http://localhost:8000/docs
+    
+    Bu sayfada:
+    - Tüm endpoints'i görebilirsiniz
+    - Test verisi girerek direkt test yapabilirsiniz
+    - Yanıtları görebilirsiniz
+
+SEÇENEK B: Python Script
+    Yeni bir terminal aç (API sunucusunu açık tutarken):
+    
+    python example_usage.py
+    
+    Bu script:
+    - API sağlığını kontrol eder
+    - Örnek tahminler yapar
+    - Toplu tahminler test eder
+
+SEÇENEK C: cURL (Komut Satırı)
+    
+    Sağlık kontrolü:
+    curl http://localhost:8000/health
+    
+    Tahmin (JSON dosyasından):
+    curl -X POST http://localhost:8000/predict ^
+         -H "Content-Type: application/json" ^
+         -d @patient_data.json
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ADIM 5: ASP.NET CORE'NDAN KULLANMA                                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+1. AlzheimersApiClient.cs dosyasını ASP.NET Core projenize kopyalayın
+
+2. Startup.cs veya Program.cs'ye ekleyin:
+
+    // Startup.cs (ASP.NET Core < 6.0):
+    public void ConfigureServices(IServiceCollection services)
+    {
+        services.AddHttpClient<AlzheimersApiService>();
+        services.AddControllers();
+    }
+
+    // Program.cs (ASP.NET Core >= 6.0):
+    var builder = WebApplication.CreateBuilder(args);
+    builder.Services.AddHttpClient<AlzheimersApiService>();
+    builder.Services.AddControllers();
+
+3. Controller'da kullanın:
+
+    [ApiController]
+    [Route("api/[controller]")]
+    public class PredictionController : ControllerBase
+    {
+        private readonly AlzheimersApiService _apiService;
+        
+        public PredictionController(AlzheimersApiService apiService)
+        {
+            _apiService = apiService;
+        }
+        
+        [HttpPost("predict")]
+        public async Task<IActionResult> Predict(PatientDataRequest data)
+        {
+            var result = await _apiService.PredictAsync(data);
+            return Ok(result);
+        }
+    }
+
+
+===============================================================================
+YÖNETİM KOMUTLARI:
+===============================================================================
+
+API'yi farklı port'ta başlatma:
+    uvicorn main:app --host 0.0.0.0 --port 8001
+
+API'nin reload olmadan başlatılması:
+    uvicorn main:app --host 0.0.0.0 --port 8000
+
+Modeli yeniden eğitme:
+    python train_model.py
+
+Bağımlılıkları güncelleştirme:
+    pip install -r requirements.txt --upgrade
+
+API'nin loglarını görmek:
+    Sunucu çalışırken terminal'de otomatik yazılır
+
+
+===============================================================================
+SORUN GİDERME:
+===============================================================================
+
+❌ "ModuleNotFoundError: No module named 'fastapi'"
+   → Çözüm: pip install -r requirements.txt
+
+❌ "FileNotFoundError: best_model.pkl"
+   → Çözüm: python train_model.py (modeli eğit)
+
+❌ "Connection refused" (ASP.NET Core'dan)
+   → Çözüm: FastAPI sunucusunun çalışıp çalışmadığını kontrol et
+
+❌ Port 8000 zaten kullanımda
+   → Çözüm: uvicorn main:app --port 8001
+
+❌ CORS hatası
+   → Çözüm: main.py'da CORS ayarları zaten yapılmış
+
+❌ CSV dosyası bulunamadı
+   → Çözüm: alzheimers_disease_data.csv dosyasını bu dizine yerleştir
+
+
+===============================================================================
+DOSYA AÇIKLAMALARI:
+===============================================================================
+
+main.py
+    ├─ FastAPI uygulamasının ana dosyası
+    ├─ Tüm API endpoints'leri tanımlar
+    ├─ Model yüklemesini yapar
+    └─ CORS ayarlarını konfigüre eder
+
+train_model.py
+    ├─ CSV dosyasından veri yükler
+    ├─ Veriyi eğitim/test olarak ayırır
+    ├─ Model eğitir
+    └─ Model dosyalarını kaydeder
+
+example_usage.py
+    ├─ Python'dan API kullanım örnekleri
+    ├─ Sağlık kontrolü
+    ├─ Tahmin yap
+    └─ Toplu tahmin örnekleri
+
+requirements.txt
+    ├─ Python paket bağımlılıkları
+    ├─ FastAPI, Uvicorn, scikit-learn
+    ├─ pandas, numpy, joblib
+    └─ Diğer gerekli paketler
+
+AlzheimersApiClient.cs
+    ├─ C# HttpClient sınıfı
+    ├─ API endpoints'lerine erişim sağlar
+    ├─ Request/Response modellerini tanımlar
+    └─ ASP.NET Core'de kullanılır
+
+README.md
+    ├─ Detaylı teknik dokümantasyon
+    ├─ Tüm endpoint açıklamaları
+    ├─ Örnek istekler/yanıtlar
+    └─ Sorun giderme kılavuzu
+
+
+===============================================================================
+SONRAKI ADIMLAR:
+===============================================================================
+
+1. API sunucusunu başlatın ve http://localhost:8000/docs ziyaret edin
+2. Örnek istekleri göndererek API'yi test edin
+3. ASP.NET Core projenize AlzheimersApiClient.cs ekleyin
+4. Controller'ınızda AlzheimersApiService'i inject edin
+5. Hasta tahminleri yapmaya başlayın
+
+
+===============================================================================
+İLETİŞİM VE DESTEK:
+===============================================================================
+
+Sorularınız varsa lütfen README.md dosyasını inceleyin.
+Teknik sorunlar için logs'u kontrol edin.
+
+
+===============================================================================
+Hazırladığı: Talat
+Versiyon: 1.0.0
+Son Güncelleme: 2025
+===============================================================================
